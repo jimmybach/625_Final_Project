@@ -1,8 +1,8 @@
 library(tidyverse)
 library(arrow)
-dataset=load('~/Downloads/NSDUH_2021_2024.Rdata')
 
-NSDUH_2021_2024
+file_path='~/Downloads/NSDUH_2021_2024.Rdata'
+dataset=load(file_path)
 
 selected_dataset=NSDUH_2021_2024 |>
   select(CATAG6,
@@ -31,12 +31,10 @@ selected_dataset=NSDUH_2021_2024 |>
   mutate(across(-c(KSSLR6MAX), as.factor)) |>
   na.omit()
 
-write_parquet(selected_dataset, "NSDUH_2021_2024.parquet")
-model=lm(KSSLR6MAX ~ ., data=selected_dataset)         
-summary(model)        
+write_parquet(selected_dataset, "data/NSDUH_2021_2024.parquet")
 
-
-test_dataset=load('~/Downloads/NSDUH_2025.Rdata')
+test_file_path='~/Downloads/NSDUH_2025.Rdata'
+test_dataset=load(test_file_path)
 selected_test=NSDUH_2025 |>
   select(CATAG6,
          NEWRACE2,
@@ -61,42 +59,8 @@ selected_test=NSDUH_2025 |>
          IRPYUD5HER,
          UD5ILALANY,
          KSSLR6MAX) |>
+  mutate(across(-c(KSSLR6MAX), as.factor)) |>
   na.omit() |>
   mutate(INHALFLAG=INHALFLAG3)
-predict(model, selected_test)
-mean((predict(model, selected_test)-selected_test$KSSLR6MAX)^2)
-predict(model, selected_test)
-selected_test$KSSLR6MAX
 
-control <- trainControl(
-  method = "cv",
-  number = 5,
-  classProbs = TRUE,
-  summaryFunction = defaultSummary,
-  savePredictions = "final"
-)
-library(caret)
-train(KSSLR6MAX ~ .,
-      data=selected_dataset,
-      method="lm",
-      trControl=control,
-      metric='RMSE')
-class(selected_dataset$KSSLR6MAX)
-str(selected_dataset$KSSLR6MAX)
-table(selected_dataset$KSSLR6MAX, useNA = "ifany")
-
-model <- train(
-  KSSLR6MAX ~ .,
-  data = selected_dataset,
-  method = "nnet",
-  trControl = control,
-  metric = "RMSE",
-  preProcess = c("center", "scale"),
-  tuneGrid = expand.grid(
-    size = 5,
-    decay = 0.01
-  ),
-  maxit = 1000,
-  linout = TRUE,
-  trace = FALSE
-)
+write_parquet(selected_test, "data/NSDUH_2025.parquet")
