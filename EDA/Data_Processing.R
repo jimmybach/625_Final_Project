@@ -30,6 +30,8 @@ selected_dataset=NSDUH_2021_2024 |>
          KSSLR6MAX) |>
   mutate(across(-c(KSSLR6MAX), as.factor)) |>
   na.omit()
+
+write_parquet(selected_dataset, "NSDUH_2021_2024.parquet")
 model=lm(KSSLR6MAX ~ ., data=selected_dataset)         
 summary(model)        
 
