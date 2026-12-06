@@ -3,10 +3,10 @@ library(arrow)
 
 file_path='~/Downloads/NSDUH_2021_2024.Rdata'
 dataset=load(file_path)
-
 selected_dataset=NSDUH_2021_2024 |>
   select(CATAG6,
          NEWRACE2,
+         IRSEX,
          EDUHIGHCAT,
          IRWRKSTAT,
          IRFAMIN3,
@@ -27,7 +27,9 @@ selected_dataset=NSDUH_2021_2024 |>
          IRPYUD5MTH,
          IRPYUD5HER,
          UD5ILALANY,
+         BMI2,
          KSSLR6MAX) |>
+  
   mutate(across(-c(KSSLR6MAX), as.factor)) |>
   na.omit()
 
@@ -38,6 +40,7 @@ test_dataset=load(test_file_path)
 selected_test=NSDUH_2025 |>
   select(CATAG6,
          NEWRACE2,
+         IRSEX,
          EDUHIGHCAT,
          IRWRKSTAT,
          IRFAMIN3,
@@ -58,8 +61,10 @@ selected_test=NSDUH_2025 |>
          IRPYUD5MTH,
          IRPYUD5HER,
          UD5ILALANY,
+         BMICALC2,
          KSSLR6MAX) |>
   mutate(across(-c(KSSLR6MAX), as.factor)) |>
+  mutate(BMI=BMICALC2) |>
   na.omit() |>
   mutate(INHALFLAG=INHALFLAG3)
 

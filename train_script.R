@@ -1,37 +1,41 @@
-predict(model, selected_test)
-mean((predict(model, selected_test)-selected_test$KSSLR6MAX)^2)
-predict(model, selected_test)
-selected_test$KSSLR6MAX
+library(arrow)
+# The following two commands remove any previously installed H2O packages for R.
+if ("package:h2o" %in% search()) { detach("package:h2o", unload=TRUE) }
+if ("h2o" %in% rownames(installed.packages())) { remove.packages("h2o") }
 
-control <- trainControl(
-  method = "cv",
-  number = 5,
-  classProbs = TRUE,
-  summaryFunction = defaultSummary,
-  savePredictions = "final"
+# Next, we download packages that H2O depends on.
+pkgs <- c("RCurl","jsonlite")
+for (pkg in pkgs) {
+  if (! (pkg %in% rownames(installed.packages()))) { install.packages(pkg) }
+}
+
+# Now we download, install and initialize the H2O package for R.
+install.packages("h2o", type="source", repos="https://h2o-release.s3.amazonaws.com/h2o/rel-3.46.0/12/R")
+
+# Finally, let's load H2O and start up an H2O cluster
+library(h2o)
+h2o.init()
+training_data=read_parquet('data/NSDUH_2021_2024.parquet')
+training_data = as.h2o(training_data)
+training_data[, "BMI2"] <- h2o.asnumeric(
+  h2o.ascharacter(training_data[, "BMI2"])
 )
-library(caret)
-train(KSSLR6MAX ~ .,
-      data=selected_dataset,
-      method="lm",
-      trControl=control,
-      metric='RMSE')
-class(selected_dataset$KSSLR6MAX)
-str(selected_dataset$KSSLR6MAX)
-table(selected_dataset$KSSLR6MAX, useNA = "ifany")
 
-model <- train(
-  KSSLR6MAX ~ .,
-  data = selected_dataset,
-  method = "nnet",
-  trControl = control,
-  metric = "RMSE",
-  preProcess = c("center", "scale"),
-  tuneGrid = expand.grid(
-    size = 5,
-    decay = 0.01
-  ),
-  maxit = 1000,
-  linout = TRUE,
-  trace = FALSE
+test_data=read_parquet('data/NSDUH_2025.parquet')
+test_data = as.h2o(test_data)
+
+
+backward_model <- h2o.modelSelection(
+  x = setdiff(colnames(training_data), "KSSLR6MAX"),
+  y = "KSSLR6MAX",
+  training_frame = training_data,
+  family = "gaussian",
+  solver = "IRLSM",
+  mode = "backward",
+  min_predictor_number = 5,
+  p_values_threshold = 0.05
+)
+
+final_model <- h2o.getModel(
+as.character(results$model_id[1,1])
 )
