@@ -17,12 +17,6 @@ library(h2o)
 h2o.init()
 training_data=read_parquet('data/NSDUH_2021_2024.parquet')
 training_data = as.h2o(training_data)
-training_data[, "BMI2"] <- h2o.asnumeric(
-  h2o.ascharacter(training_data[, "BMI2"])
-)
-
-test_data=read_parquet('data/NSDUH_2025.parquet')
-test_data = as.h2o(test_data)
 
 #mode = "backward" where a model is built starting with all predictors. 
 #The predictor with the smallest absolute z-value (or z-score) is dropped after each model is built. 

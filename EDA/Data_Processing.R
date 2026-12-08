@@ -30,7 +30,7 @@ selected_dataset=NSDUH_2021_2024 |>
          BMI2,
          KSSLR6MAX) |>
   
-  mutate(across(-c(KSSLR6MAX), as.factor)) |>
+  mutate(across(-c(KSSLR6MAX, BMI2), as.factor)) |>
   na.omit()
 
 write_parquet(selected_dataset, "data/NSDUH_2021_2024.parquet")
@@ -63,8 +63,8 @@ selected_test=NSDUH_2025 |>
          UD5ILALANY,
          BMICALC2,
          KSSLR6MAX) |>
-  mutate(across(-c(KSSLR6MAX), as.factor)) |>
-  mutate(BMI=BMICALC2) |>
+  mutate(across(-c(KSSLR6MAX, BMICALC2), as.factor)) |>
+  mutate(BMI2=BMICALC2) |>
   na.omit() |>
   mutate(INHALFLAG=INHALFLAG3)
 
