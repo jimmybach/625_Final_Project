@@ -15,19 +15,6 @@ X_cols=setdiff(variables,"KSSLR6MAX")
 training_data=h2o.importFile('data/NSDUH_2021_2024.parquet')
 test_data=h2o.importFile("data/NSDUH_2025.parquet")
 
-base_glm_model=h2o.glm(x=X_cols,
-                 y="KSSLR6MAX", 
-                 training_frame=training_data, 
-                 solver="IRLSM",
-                 family="gaussian",
-                 lambda=0,
-                 seed=42)
-
-test_perf_base = h2o.performance(
-  base_glm_model,
-  newdata = test_data
-)
-test_perf_base
 hyper_params=list(
   alpha = c(0, 0.25, 0.5, 0.75, 1),
   lambda = c(0.0001, 0.001, 0.01, 0.1, 1)
@@ -43,6 +30,9 @@ system.time(h2o.grid(
   solver = "IRLSM",
   hyper_params = hyper_params,
   lambda_search = FALSE,
+  max_iterations = 1000,
+  standardize = FALSE,
+  missing_values_handling = "Skip",
   nfolds = 5,
   seed = 42,
   search_criteria = list(
@@ -68,4 +58,11 @@ test_perf = h2o.performance(
   best_model,
   newdata = test_data
 )
-test_perf
+
+model_path = h2o.saveModel(
+  object = best_model,
+  path = "models/",
+  filename = "lr_gridsearch_model",
+  force = TRUE
+)
+
