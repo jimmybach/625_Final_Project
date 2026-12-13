@@ -66,6 +66,7 @@ selected_test=NSDUH_2025 |>
   mutate(across(-c(KSSLR6MAX, BMICALC2), as.factor)) |>
   mutate(BMI2=BMICALC2) |>
   na.omit() |>
-  mutate(INHALFLAG=INHALFLAG3)
+  mutate(INHALFLAG=INHALFLAG3) |>
+  select(-c(INHALFLAG3, BMICALC2))
 
 write_parquet(selected_test, "data/NSDUH_2025.parquet")
