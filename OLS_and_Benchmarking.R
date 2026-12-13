@@ -16,24 +16,30 @@ saveRDS(list(X_train = X_train, y_train = y_train,
              X_test  = X_test,  y_test  = y_test),
         "data/design_matrices.rds")
 
-
-setdiff(colnames(X_train), colnames(X_test))   # columns missing from test
-setdiff(colnames(X_test),  colnames(X_train))  # extra columns in test
-length(colnames(X_train)); length(colnames(X_test))
-
-table(training_data$INHALFLAG, useNA = "always")
-table(test_data$INHALFLAG,     useNA = "always")
-
 #OLS
-fit  <- lm(KSSLR6MAX ~ ., data = training_data)
-pred <- predict(fit, newdata = test_data)
-y    <- test_data$KSSLR6MAX
+training_data <- droplevels(training_data)
+
+for (v in names(training_data)[sapply(training_data, is.factor)]) {
+  test_data[[v]] <- factor(test_data[[v]], levels = levels(training_data[[v]]))
+}
+stopifnot(!anyNA(test_data))
+
+X_train <- model.matrix(KSSLR6MAX ~ ., training_data)
+X_test  <- model.matrix(KSSLR6MAX ~ ., test_data)
+stopifnot(identical(colnames(X_train), colnames(X_test)))
+
+y_train <- training_data$KSSLR6MAX
+y_test  <- test_data$KSSLR6MAX
+
+fit  <- lm.fit(X_train, y_train)
+beta <- fit$coefficients
+anyNA(beta)                                 
+colSums(X_train)[colSums(X_train) == 0]     
+
+pred <- drop(X_test %*% beta)
+y    <- y_test
 
 rmse <- sqrt(mean((y - pred)^2))
 mae  <- mean(abs(y - pred))
-r2   <- 1 - sum((y - pred)^2) / sum((y - mean(y))^2)   # out-of-sample R²
-
-#Benchmark Script
-
-
-
+r2   <- 1 - sum((y - pred)^2) / sum((y - mean(y))^2)
+c(RMSE = rmse, MAE = mae, R2 = r2)
