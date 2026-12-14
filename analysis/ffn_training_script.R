@@ -15,7 +15,8 @@ X_cols=setdiff(variables,"KSSLR6MAX")
 training_data=h2o.importFile('data/NSDUH_2021_2024.parquet')
 test_data=h2o.importFile("data/NSDUH_2025.parquet")
 
-nn_model=h2o.deeplearning(x = X_cols,
+run_ffn=function(training_data, test_data) {
+  nn_model=h2o.deeplearning(x = X_cols,
   y = "KSSLR6MAX",
   training_frame = training_data,
   distribution = "gaussian",
@@ -29,11 +30,11 @@ nn_model=h2o.deeplearning(x = X_cols,
 )
 
 
-test_perf = h2o.performance(
-  nn_model,
-  newdata = test_data
-)
-
+  test_perf = h2o.performance(
+    nn_model,
+    newdata = test_data
+  )
+}
 test_perf
 
 model_path = h2o.saveModel(

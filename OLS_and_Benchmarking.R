@@ -31,15 +31,16 @@ stopifnot(identical(colnames(X_train), colnames(X_test)))
 y_train <- training_data$KSSLR6MAX
 y_test  <- test_data$KSSLR6MAX
 
-fit  <- lm.fit(X_train, y_train)
-beta <- fit$coefficients
-anyNA(beta)                                 
-colSums(X_train)[colSums(X_train) == 0]     
-
-pred <- drop(X_test %*% beta)
-y    <- y_test
-
-rmse <- sqrt(mean((y - pred)^2))
-mae  <- mean(abs(y - pred))
-r2   <- 1 - sum((y - pred)^2) / sum((y - mean(y))^2)
-c(RMSE = rmse, MAE = mae, R2 = r2)
+run_ols = function(X_train, y_train, X_test, y_test) {
+  fit  <- lm.fit(X_train, y_train)
+  beta <- fit$coefficients
+  anyNA(beta)                                 
+  colSums(X_train)[colSums(X_train) == 0]     
+  
+  pred <- drop(X_test %*% beta)
+  y    <- y_test
+  
+  rmse <- sqrt(mean((y - pred)^2))
+  mae  <- mean(abs(y - pred))
+  r2   <- 1 - sum((y - pred)^2) / sum((y - mean(y))^2)
+}
