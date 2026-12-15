@@ -15,8 +15,8 @@ install.packages("h2o", type="source", repos="https://h2o-release.s3.amazonaws.c
 # Finally, let's load H2O and start up an H2O cluster
 library(h2o)
 h2o.init()
-training_data=read_parquet('data/NSDUH_2021_2024.parquet')
-training_data = as.h2o(training_data)
+training_data=read_parquet('data/NSDUH_2021_2024_full.parquet')
+training_h2o_data = as.h2o(training_data)
 
 #mode = "backward" where a model is built starting with all predictors. 
 #The predictor with the smallest absolute z-value (or z-score) is dropped after each model is built. 
@@ -26,7 +26,7 @@ training_data = as.h2o(training_data)
 backward_model <- h2o.modelSelection(
   x = setdiff(colnames(training_data), "KSSLR6MAX"),
   y = "KSSLR6MAX",
-  training_frame = training_data,
+  training_frame = training_h2o_data,
   family = "gaussian",
   solver = "IRLSM",
   mode = "backward",
@@ -41,6 +41,17 @@ final_model <- h2o.getModel(
 )
 
 
+#Get variable names from selected model
+variables=final_model@model$names
+
+test_data=read_parquet('data/NSDUH_2025_full.parquet')
+training_data=training_data |>
+  select(all_of(variables))
+test_data=test_data |>
+  select(all_of(variables))
+
+write_parquet(training_data, "data/NSDUH_2021_2024.parquet")
+write_parquet(test_data, "data/NSDUH_2025.parquet")
 model_path <- h2o.saveModel(
   object = final_model,
   path = "models/",

@@ -32,7 +32,7 @@ selected_dataset=NSDUH_2021_2024 |>
   mutate(across(-c(KSSLR6MAX, BMI2), as.factor)) |>
   na.omit()
 
-write_parquet(selected_dataset, "data/NSDUH_2021_2024.parquet")
+write_parquet(selected_dataset, "data/NSDUH_2021_2024_full.parquet")
 
 test_file_path='~/Downloads/NSDUH_2025.Rdata'
 test_dataset=load(test_file_path)
@@ -66,4 +66,4 @@ selected_test=NSDUH_2025 |>
   na.omit() |>
   select(-c(BMICALC2))
 
-write_parquet(selected_test, "data/NSDUH_2025.parquet")
+write_parquet(selected_test, "data/NSDUH_2025_full.parquet")

@@ -3,14 +3,6 @@ library(arrow)
 library(tidyverse)
 
 h2o.init(nthreads = -1, max_mem_size='8G')
-#Load in the backwards elimination model used for model selection
-backwards_elim_model=h2o.loadModel('./models/backward_elimination_model')
-
-#Get variable names from selected model
-variables=backwards_elim_model@model$names
-
-#Get all variables associated with the final model that aren't the outcome variable
-X_cols=setdiff(variables,"KSSLR6MAX")
 
 training_data=h2o.importFile('data/NSDUH_2021_2024.parquet')
 test_data=h2o.importFile("data/NSDUH_2025.parquet")
@@ -24,7 +16,6 @@ run_lr_grid=function(training_data, test_data) {
   h2o.grid(
   algorithm = "glm",
   grid_id = "glm_grid_search",
-  x = X_cols,
   y = "KSSLR6MAX",
   training_frame = training_data,
   family = "gaussian",
@@ -59,6 +50,35 @@ run_lr_grid=function(training_data, test_data) {
     best_model,
     newdata = test_data
   )
+  
+  return(list(
+    model = best_model,
+    performance = test_perf,
+    alpha = best_model@parameters$alpha,
+    lambda = best_model@parameters$lambda
+  ))
+  
+  
+}
+
+run_lr <- function(training_data, alpha, lambda) {
+  
+  model <- h2o.glm(
+    y = "KSSLR6MAX",
+    training_frame = training_data,
+    family = "gaussian",
+    solver = "IRLSM",
+    alpha = alpha,
+    lambda = lambda,
+    lambda_search = FALSE,
+    max_iterations = 1000,
+    standardize = FALSE,
+    missing_values_handling = "Skip",
+    nfolds = 0,
+    seed = 42
+  )
+  
+  return(model)
 }
 
 model_path = h2o.saveModel(
