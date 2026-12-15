@@ -18,15 +18,8 @@ h2o.init(nthreads = -1, max_mem_size='8G')
 training_data=h2o.importFile('data/NSDUH_2021_2024.parquet')
 test_data=h2o.importFile("data/NSDUH_2025.parquet")
 
-lr_grid_results=run_lr_grid(training_data, test_data)
+lr_grid_results=readRDS('models/best_lr_params.rds')
 ffn_grid_results=readRDS('models/best_ffn_params.rds')
-
-h2o.removeAll(
-  retained_elements = c(
-    h2o.getId(training_data),
-    h2o.getId(test_data)
-  )
-)
 
 h2o_performance <- function(model, test_data) {
   
@@ -78,7 +71,8 @@ for (n in sample_sizes) {
       lr_grid_results$lambda
     ),
     
-    FFN = run_ffn(h2o_subset, ),
+    FFN = run_ffn(h2o_subset, ffn_grid_results$hidden, ffn_grid_results$l2, 
+                  ffn_grid_results$epochs),
     
     iterations = 5,
     check = FALSE,

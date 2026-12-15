@@ -1,64 +1,105 @@
 library(tidyverse)
 library(patchwork)
 
-fit_lm <- lm(KSSLR6MAX ~ ., data = train_sel)
-lr_model  <- h2o.loadModel("./models/lr_gridsearch_model")
-ffn_model <- h2o.loadModel("./models/ffn_model")
+training_data <- read_parquet("data/NSDUH_2021_2024.parquet")
+test_data <- read_parquet("data/NSDUH_2025.parquet")
+
+datasets=split_data(training_data, test_data)
+X_train=datasets$X_train
+y_train=datasets$y_train
+
+X_test=datasets$X_test
+y_test=datasets$y_test
+
+h2o.init(nthreads = -1, max_mem_size='8G')
+
+training_data=h2o.importFile('data/NSDUH_2021_2024.parquet')
+test_data=h2o.importFile("data/NSDUH_2025.parquet")
+
+lr_grid_results=readRDS('models/best_lr_params.rds')
+ffn_grid_results=readRDS('models/best_ffn_params.rds')
+
+# Train models for performance evaluation
+fit_lm <- run_ols(X_train, y_train)
+fit_lm
+lr_model <- run_lr(
+  training_data,
+  lr_grid_results$alpha,
+  lr_grid_results$lambda
+)
+
+nn_model <- run_ffn(training_data, ffn_grid_results$hidden, ffn_grid_results$l2, 
+                    ffn_grid_results$epochs)
 
 diag_df <- data.frame(
-  fitted = fitted(fit_lm),
-  resid  = resid(fit_lm),
-  std_resid = rstandard(fit_lm)
+  fitted = fit_lm$fitted.values,
+  resid = fit_lm$residuals
 )
+
 
 # Residuals vs fitted
 res_vs_fitted <- ggplot(diag_df, aes(x = fitted, y = resid)) +
   geom_point(alpha = .05) +
   labs(x = "Fitted values", y = "Residuals")
 
+ggsave('plots/res_v_fitted.png')
+
 #Q-Q Plot
-car::qqPlot(fit_lm)
+qq_plot <- ggplot(diag_df, aes(sample = resid)) +
+  stat_qq(alpha = 0.05) +
+  stat_qq_line(color = "red") +
+  labs(
+    title = "Normal Q-Q Plot",
+    x = "Theoretical Quantiles",
+    y = "Observed Residual Quantiles"
+  ) +
+  theme_minimal()
+
+ggsave(
+  "plots/qq_plot.png",
+  plot = qq_plot,
+  width = 8,
+  height = 5,
+  dpi = 300
+)
 
 #VIF
 car::vif(fit_lm)
 
 #Outcome
-outcome_dist <- ggplot(train_sel, aes(x = KSSLR6MAX)) +
+outcome_dist <- ggplot(
+  data.frame(outcome = y_train),
+  aes(x = outcome)
+) +
   geom_bar() +
-  labs(x = "K6 psychological distress score (0–24)", y = "Count")
+  scale_x_continuous(breaks = seq(0, 24, 4)) +
+  labs(
+    title = "Distribution of Psychological Distress",
+    x = "K6 Psychological Distress Score",
+    y = "Count"
+  ) +
+  theme_minimal()
 
-res_vs_fitted
-outcome_dist
-
-#Accuracy
-metrics <- function(y, pred) {
-  c(RMSE = sqrt(mean((y - pred)^2)),
-    MAE  = mean(abs(y - pred)),
-    R2   = 1 - sum((y - pred)^2) / sum((y - mean(y))^2))
-}
-
-test_h2o <- as.h2o(test_sel)
-
-preds <- list(
-  "Baseline" = rep(mean(y_train), length(y_test)),
-  "OLS"      = predict(fit_lm, newdata = test_sel),
-  "L-BFGS"   = as.vector(h2o.predict(lr_model,  test_h2o)$predict),
-  "FFN"      = as.vector(h2o.predict(ffn_model, test_h2o)$predict)
+ggsave(
+  "plots/outcome_distribution.png",
+  plot = outcome_dist,
+  width = 8,
+  height = 5,
+  dpi = 300
 )
 
-acc <- dplyr::bind_rows(lapply(preds, \(p) as.list(metrics(y_test, p))), .id = "method")
-acc
+diagnostic_plot <- (
+  res_vs_fitted | qq_plot
+) / outcome_dist +
+  plot_annotation(
+    title = "OLS Model and Outcome Diagnostics"
+  )
 
-acc_long <- acc |>
-  pivot_longer(c(RMSE, MAE, R2), names_to = "metric") |>
-  mutate(method = factor(method, levels = c("FFN", "L-BFGS", "OLS", "Baseline")),
-         metric = factor(metric, levels = c("RMSE", "MAE", "R2")))
+ggsave(
+  "plots/model_diagnostics.png",
+  plot = diagnostic_plot,
+  width = 12,
+  height = 10,
+  dpi = 300
+)
 
-ggplot(acc_long, aes(x = value, y = method)) +
-  geom_col(width = 0.6) +
-  geom_text(aes(label = round(value, 3)), hjust = -0.15, size = 3) +
-  facet_wrap(~ metric, scales = "free_x") +
-  scale_x_continuous(expand = expansion(mult = c(0, 0.2))) +   # room for the labels
-  labs(x = NULL, y = NULL,
-       title = "Test-set performance on 2025 NSDUH",
-       caption = "RMSE and MAE in K6 points (lower is better); R² higher is better.")

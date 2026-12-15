@@ -78,14 +78,12 @@ run_ffn=function(training_data, hidden, l2, epochs) {
   training_frame = training_data,
   distribution = "gaussian",
   activation = "Rectifier",
-  hidden = c(64),
-  l2 = 0.0001,
-  epochs = 50,
+  hidden = hidden,
+  l2 = l2,
+  epochs = epochs,
   standardize = TRUE,
   nfolds = 0,
   seed = 42,
   missing_values_handling = "Skip"
 )
 }
-
-

@@ -28,21 +28,19 @@ run_ols <- function(X_train, y_train) {
   return(fit)
 }
 
-ols_performance=function(fit, X_test, y_test) {
-  beta <- fit$coefficients
-  pred <- drop(X_test %*% beta)
-  y    <- y_test
+ols_performance <- function(fit, X_test, y_test) {
   
-  rmse <- sqrt(mean((y - pred)^2))
-  mae  <- mean(abs(y - pred))
-  r2   <- 1 - sum((y - pred)^2) / sum((y - mean(y))^2)
-
-  return(list(
-    fit = fit,
-    rmse = rmse,
-    mae = mae,
-    r2 = r2
-  ))
+  beta <- fit$coefficients
+  beta[is.na(beta)] <- 0
+  
+  pred <- drop(X_test %*% beta)
+  
+  data.frame(
+    RMSE = sqrt(mean((y_test - pred)^2)),
+    MAE = mean(abs(y_test - pred)),
+    R2 = 1 - sum((y_test - pred)^2) /
+      sum((y_test - mean(y_test))^2)
+  )
 }
 
 datasets=split_data(training_data, test_data)

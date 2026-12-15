@@ -54,6 +54,7 @@ ggplot(benchmark_summary,
   ) +
   theme_minimal()
 
+
 speedup_results <- benchmark_summary |>
   group_by(sample_size) |>
   mutate(
@@ -109,5 +110,9 @@ performance_results |>
   ) +
   theme_minimal()
 
-performance_results |>
-  filter(model == "OLS")
+ggsave(
+  "plots/predictive_performance.png",
+  width = 8,
+  height = 5,
+  dpi = 300
+)

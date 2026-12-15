@@ -61,6 +61,15 @@ run_lr_grid=function(training_data, test_data) {
   
 }
 
+lr_grid_results <- run_lr_grid(training_data)
+
+saveRDS(
+  list(
+    alpha = lr_grid_results$alpha,
+    lambda = lr_grid_results$lambda
+  ),
+  "models/best_lr_params.rds"
+)
 run_lr <- function(training_data, alpha, lambda) {
   
   model <- h2o.glm(
@@ -75,7 +84,8 @@ run_lr <- function(training_data, alpha, lambda) {
     standardize = FALSE,
     missing_values_handling = "Skip",
     nfolds = 0,
-    seed = 42
+    seed = 42,
+    
   )
   
   return(model)
