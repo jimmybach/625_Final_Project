@@ -55,9 +55,10 @@ acc_long <- acc |>
          metric = factor(metric, levels = c("RMSE", "MAE", "R2")))
 
 ggplot(acc_long, aes(x = value, y = method)) +
-  geom_point(size = 3) +
-  geom_text(aes(label = round(value, 3)), vjust = -1.1, size = 3) +
+  geom_col(width = 0.6) +
+  geom_text(aes(label = round(value, 3)), hjust = -0.15, size = 3) +
   facet_wrap(~ metric, scales = "free_x") +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.2))) +   # room for the labels
   labs(x = NULL, y = NULL,
        title = "Test-set performance on 2025 NSDUH",
        caption = "RMSE and MAE in K6 points (lower is better); R² higher is better.")
