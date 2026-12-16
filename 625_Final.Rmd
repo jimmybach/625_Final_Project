@@ -1,0 +1,60 @@
+---
+title: "Benchmarking Computational Approaches for Predicting Mental Health Outcomes using NSDUH Data"
+author: "Jimmy Bach, Payson Johanson"
+date: "2026-12-15"
+output: html_document
+
+---
+
+## Abstract
+Substance use and mental health 
+
+## Introduction
+
+## Methods
+### Data Source 
+Our data come from the National Survey on Drug Use and Health (NSDUH), a nationally representative survey of the U.S. civilian, noninstitutionalized population administered by the Substance Abuse and Mental Health Services Administration (SAMHSA) [ref]. We used the pooled 2021–2024 public-use file as our training set and the 2025 public-use file as our test set. Holding out a later survey year tests whether models trained on earlier years generalize to a new sample, rather than to a random split of the same years. The initial training dataset had 232,441 observations and 2,638 variables, and the test dataset had 50,400 observations and 2,584 variables. After subsetting to the outcome and 23 candidate predictors and removing observations with missing data, the training dataset had 178,345 observations and the test dataset had 39,945 observations.
+
+### Outcome
+Our outcome was KSSLR6MAX, the Kessler-6 (K6) psychological distress score [ref], which ranges from 0 to 24, with higher scores indicating greater distress. KSSLR6MAX is the higher of the respondent's past-month K6 score and their score for the worst month in the past year. Because the K6 is not administered to respondents aged 12–17, removing observations with a missing outcome restricted the analytic sample to adults.
+
+### Candidate predictors
+- Demographics: age group, sex, race/ethnicity, education, employment status, family income
+- Substance use: lifetime-use flags for [cigarettes, alcohol, marijuana, cocaine, heroin, hallucinogens, methamphetamine], and past-month nicotine dependence
+- Substance use disorder: past-year DSM-5 substance use disorder indicators
+- Other: body mass index (BMI)
+
+### Preprocessing
+The lifetime inhalant-use flag (INHALFLAG) was coded `-9` (missing) for 45,049 training observations (25.3%) [confirm cause in codebook, e.g. not collected/comparable in a given year], and the variable was renamed in the 2025 file, suggesting a change in definition. We therefore excluded it. Categorical predictors were treatment (dummy) coded, with levels not present in the adult sample removed; reference categories were [age 18–25, ...]. Test-set factor levels were aligned to those of the training set. Because all predictors other than BMI are binary indicators after encoding, predictors were not standardized.
+
+### Variable selection
+Used H2O backward elimination...
+
+### Models
+All three models used the same predictors and training/test data
+
+- **OLS: ** ordinary least squares using R lm() function
+- **L-BFGS: ** 
+- **FFN: ** 
+
+### Evalutaion
+Models were compared on the 2025 test set using RMSE, MAE, and out-of-sample R^2 = 1 - SSE/SST, computed with the test-set mean. An intercept-only model predicting the training mean served as a baseline.
+
+### Model diagnostics (OLS)
+Q-Q plot and Residuals plotted against fitted values for OLS model.
+
+### Computational benchmark
+
+
+## Results
+
+## Limitations
+**Data and design.**
+- Survey design: models fit without weights or strata so the results describe this sample and not the U.S. population.
+- Cross sectional data: associations only, no causal claims can be made.
+- Measurement: outcome is self-reported, with under-prediction at levels of high distress; K6 bounded 0-24 with high percentage of zeroes contributing to a floor effect.
+
+**Computational benchmark.**
+
+
+## Conclusions
