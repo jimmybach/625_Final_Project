@@ -4,11 +4,6 @@ library(ggplot2)
 
 results <- readRDS("benchmark_results/benchmark_raw.rds")
 
-performance_results <- readRDS(
-  "benchmark_results/performance_raw.rds"
-) |>
-  bind_rows()
-
 benchmark_results <- bind_rows(
   lapply(names(results), function(n) {
     
@@ -53,7 +48,12 @@ ggplot(benchmark_summary,
     y = "Mean Training Time (Seconds)"
   ) +
   theme_minimal()
-
+ggsave(
+  "plots/computational_scaling.png",
+  width = 8,
+  height = 5,
+  dpi = 300
+)
 
 speedup_results <- benchmark_summary |>
   group_by(sample_size) |>
@@ -76,18 +76,14 @@ ggplot(speedup_results,
   ) +
   theme_minimal()
 
-ggplot(performance_results,
-       aes(x = sample_size, y = RMSE, color = model)) +
-  geom_line() +
-  geom_point() +
-  scale_y_continuous(labels = scales::comma) +
-  labs(
-    title = "Predictive Learning Curves",
-    x = "Training Sample Size",
-    y = "Test RMSE"
-  ) +
-  theme_minimal()
-performance_results
+ggsave(
+  "plots/relative_runtime.png",
+  width = 8,
+  height = 5,
+  dpi = 300
+)
+
+
 performance_results = read_rds('benchmark_results/performance_raw.rds') |>
   bind_rows()
 

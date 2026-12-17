@@ -47,3 +47,22 @@ datasets=split_data(training_data, test_data)
 fit=run_ols(datasets$X_train, datasets$y_train)
 ols_performance(fit, datasets$X_test, datasets$y_test)
 
+# Calculate training outcome mean
+train_mean <- mean(datasets$y_train)
+
+# Predict the training mean for every test observation
+baseline_pred <- rep(train_mean, length(datasets$y_test))
+
+# Calculate performance metrics
+baseline_performance <- data.frame(
+  RMSE = sqrt(mean((datasets$y_test - baseline_pred)^2)),
+  MAE = mean(abs(datasets$y_test - baseline_pred)),
+  R2 = 1 - sum((datasets$y_test - baseline_pred)^2) /
+    sum((datasets$y_test - mean(datasets$y_test))^2)
+)
+
+baseline_performance
+saveRDS(
+  baseline_performance,
+  "benchmark_results/baseline_performance.rds"
+)
