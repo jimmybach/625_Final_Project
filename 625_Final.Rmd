@@ -7,9 +7,44 @@ output: html_document
 ---
 
 ## Abstract
-Substance use and mental health 
+Substance use and mental health problems frequently co-occur, and identifying which substance-use and demographic characteristics are associated with psychological distress can help target public health resources. Using the National Survey on Drug Use and Health (NSDUH), we asked how accurately these characteristics predict psychological distress, how three computational approaches (ordinary least squares (OLS), linear regression fit by limited-memory (L-BFGS), and a feedforward neural network (FFN)) compare in predictive accuracy and computational cost. Models were trained on pooled 2021-2024 data from adults (n = 178,345) and evaluated on the 2025 survey (n = 39,945), with the Kessler-6 (K6) distress score (0-24) as the outcome and nine predictors selected by backward elimination. Model accuracy was evaluated using root mean squared error (RMSE), mean absolute error (MAE), and out of sample $R^2$ **BENCHMARKING METHODS**. OLS and L-BFGS produced identical predictions (test R² = 0.19, RMSE = 5.83), while the FFN performed slightly better (R² = 0.20, RMSE = 5.80). **BENCHMARK RESULTS**. CONCLUSION.
 
 ## Introduction
+In 2024, the Substance Abuse and Mental Health Services Administration (SAMHSA)
+reported that 21.2 million adults aged 18 or older had co-occurring any mental
+illness (AMI) and a substance use disorder (SUD) in the past year (SAMHSA, 2025).
+Beyond diagnosed disorders, psychological distress is a broader, population-level
+indicator of mental health burden. The Kessler Psychological Distress Scale (K6)
+is a six-item screening questionnaire that measures nonspecific psychological
+distress, scored from 0 to 24 (Kessler et al., 2002). Using K6 scores to identify
+who is at elevated risk of distress can inform screening, prevention, and the
+allocation of treatment resources. Because substance use and demographic
+characteristics are routinely collected, they could help flag higher-risk groups
+if they predict distress well.
+
+The National Survey on Drug Use and Health (NSDUH) is well suited to this
+question: it is a large, nationally representative survey that measures
+substance use, SUD, and psychological distress in the same respondents. Its size
+also makes the choice of fitting method a practical concern. The same linear
+model can be fit by a direct ordinary least squares (OLS) solve or by an
+iterative optimizer, limited-memory BFGS (L-BFGS). Because both target the same
+solution, any differences between them are computational. A feedforward neural
+network (FFN), by contrast, can capture nonlinear effects that linear models
+cannot, but at greater computational cost. Which method an analyst should use
+therefore depends on how predictive accuracy, training time, and memory trade
+off as datasets grow.
+
+We address two questions:
+
+1. How accurately do substance-use and demographic characteristics predict
+   psychological distress?
+2. How do OLS, L-BFGS, and an FFN compare in predictive accuracy, training time,
+   and memory as sample size increases?
+
+We trained all models on pooled 2021–2024 NSDUH data from adults, evaluated them
+on the 2025 survey, and benchmarked their computational cost across increasing
+sample sizes.
+
 
 ## Methods
 ### Data Source 
@@ -37,8 +72,8 @@ All three models used the same predictors and training/test data
 - **L-BFGS: ** 
 - **FFN: ** 
 
-### Evalutaion
-Models were compared on the 2025 test set using RMSE, MAE, and out-of-sample R^2 = 1 - SSE/SST, computed with the test-set mean. An intercept-only model predicting the training mean served as a baseline.
+### Evaluation
+Models were compared on the 2025 test set using RMSE, MAE, and out-of-sample $R^2$ = 1 - SSE/SST, computed with the test-set mean. An intercept-only model predicting the training mean served as a baseline. 
 
 ### Model diagnostics (OLS)
 Q-Q plot and Residuals plotted against fitted values for OLS model.

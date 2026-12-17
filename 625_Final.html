@@ -360,40 +360,113 @@ Predicting Mental Health Outcomes using NSDUH Data</h1>
 
 <div id="abstract" class="section level2">
 <h2>Abstract</h2>
-<p>Substance use and mental health</p>
+<p>Substance use and mental health problems frequently co-occur, and
+identifying which substance-use and demographic characteristics are
+associated with psychological distress can help target public health
+resources. Using the National Survey on Drug Use and Health (NSDUH), we
+asked how accurately these characteristics predict psychological
+distress, how three computational approaches (ordinary least squares
+(OLS), linear regression fit by limited-memory (L-BFGS), and a
+feedforward neural network (FFN)) compare in predictive accuracy and
+computational cost. Models were trained on pooled 2021-2024 data from
+adults (n = 178,345) and evaluated on the 2025 survey (n = 39,945), with
+the Kessler-6 (K6) distress score (0-24) as the outcome and nine
+predictors selected by backward elimination. Model accuracy was
+evaluated using root mean squared error (RMSE), mean absolute error
+(MAE), and out of sample <span class="math inline">\(R^2\)</span>
+<strong>BENCHMARKING METHODS</strong>. OLS and L-BFGS produced identical
+predictions (test R² = 0.19, RMSE = 5.83), while the FFN performed
+slightly better (R² = 0.20, RMSE = 5.80). <strong>BENCHMARK
+RESULTS</strong>. CONCLUSION.</p>
 </div>
 <div id="introduction" class="section level2">
 <h2>Introduction</h2>
+<p>In 2024, the Substance Abuse and Mental Health Services
+Administration (SAMHSA) reported that 21.2 million adults aged 18 or
+older had co-occurring any mental illness (AMI) and a substance use
+disorder (SUD) in the past year (SAMHSA, 2025). Beyond diagnosed
+disorders, psychological distress is a broader, population-level
+indicator of mental health burden. The Kessler Psychological Distress
+Scale (K6) is a six-item screening questionnaire that measures
+nonspecific psychological distress, scored from 0 to 24 (Kessler et al.,
+2002). Using K6 scores to identify who is at elevated risk of distress
+can inform screening, prevention, and the allocation of treatment
+resources. Because substance use and demographic characteristics are
+routinely collected, they could help flag higher-risk groups if they
+predict distress well.</p>
+<p>The National Survey on Drug Use and Health (NSDUH) is well suited to
+this question: it is a large, nationally representative survey that
+measures substance use, SUD, and psychological distress in the same
+respondents. Its size also makes the choice of fitting method a
+practical concern. The same linear model can be fit by a direct ordinary
+least squares (OLS) solve or by an iterative optimizer, limited-memory
+BFGS (L-BFGS). Because both target the same solution, any differences
+between them are computational. A feedforward neural network (FFN), by
+contrast, can capture nonlinear effects that linear models cannot, but
+at greater computational cost. Which method an analyst should use
+therefore depends on how predictive accuracy, training time, and memory
+trade off as datasets grow.</p>
+<p>We address two questions:</p>
+<ol style="list-style-type: decimal">
+<li>How accurately do substance-use and demographic characteristics
+predict psychological distress?</li>
+<li>How do OLS, L-BFGS, and an FFN compare in predictive accuracy,
+training time, and memory as sample size increases?</li>
+</ol>
+<p>We trained all models on pooled 2021–2024 NSDUH data from adults,
+evaluated them on the 2025 survey, and benchmarked their computational
+cost across increasing sample sizes.</p>
 </div>
 <div id="methods" class="section level2">
 <h2>Methods</h2>
 <div id="data-source" class="section level3">
 <h3>Data Source</h3>
-<p>Our data is from the National Survey on Drug Use and Health (NSDUH).
-We selected years 2021-2024 as our training set, and 2025 as our test
-set. The initial training dataset had 232441 observations and 2638
-variables, while the test dataset had 50400 observations and 2584
-variables. After subsetting for our variables of interest and omitting
-missing data, the training dataset had 178345 observations and 24
-variables, while the test dataset had 39945 observations and 24
-variables.</p>
+<p>Our data come from the National Survey on Drug Use and Health
+(NSDUH), a nationally representative survey of the U.S. civilian,
+noninstitutionalized population administered by the Substance Abuse and
+Mental Health Services Administration (SAMHSA). We used the pooled
+2021–2024 public-use file as our training set and the 2025 public-use
+file as our test set. Holding out a later survey year tests whether
+models trained on earlier years generalize to a new sample, rather than
+to a random split of the same years. The initial training dataset had
+232,441 observations and 2,638 variables, and the test dataset had
+50,400 observations and 2,584 variables. After subsetting to the outcome
+and 23 candidate predictors and removing observations with missing data,
+the training dataset had 178,345 observations and the test dataset had
+39,945 observations.</p>
 </div>
 <div id="outcome" class="section level3">
 <h3>Outcome</h3>
-<p>Our selected outcome variable was KSSLR6MAX which measure the score
-from 0 to 24 of the K6 psychological distress score. The data was
-automatically subset to adults as the K6 variable is not recorded for
-those aged 12-17.</p>
+<p>Our outcome was KSSLR6MAX, the Kessler-6 (K6) psychological distress
+score, which ranges from 0 to 24, with higher scores indicating greater
+distress. KSSLR6MAX is the higher of the respondent’s past-month K6
+score and their score for the worst month in the past year. Because the
+K6 is not administered to respondents aged 12–17, removing observations
+with a missing outcome restricted the analytic sample to adults.</p>
 </div>
 <div id="candidate-predictors" class="section level3">
 <h3>Candidate predictors</h3>
 <ul>
-<li>Demographics: Age group, Sex, Race/Ethnicity, Education, Employment,
-Family income</li>
-<li>Substance use: Lifetime-use flags</li>
-<li>Substance use disorder: Past-year DSM-5 SUD indicators</li>
-<li>Other: BMI</li>
+<li>Demographics: age group, sex, race/ethnicity, education, employment
+status, family income</li>
+<li>Substance use: lifetime-use flags for [cigarettes, alcohol,
+marijuana, cocaine, heroin, hallucinogens, methamphetamine], and
+past-month nicotine dependence</li>
+<li>Substance use disorder: past-year DSM-5 substance use disorder
+indicators</li>
+<li>Other: body mass index (BMI)</li>
 </ul>
+</div>
+<div id="preprocessing" class="section level3">
+<h3>Preprocessing</h3>
+<p>The lifetime inhalant-use flag (INHALFLAG) was coded <code>-9</code>
+(missing) for 45,049 training observations (25.3%), and the variable was
+renamed in the 2025 file, suggesting a change in definition. We
+therefore excluded it. Categorical predictors were treatment (dummy)
+coded, with levels not present in the adult sample removed. Test-set
+factor levels were aligned to those of the training set. Because all
+predictors other than BMI are binary indicators after encoding,
+predictors were not standardized.</p>
 </div>
 <div id="variable-selection" class="section level3">
 <h3>Variable selection</h3>
@@ -405,16 +478,16 @@ Family income</li>
 <ul>
 <li><strong>OLS: </strong> ordinary least squares using R lm()
 function</li>
-<li><strong>L-BFGS: </strong> 67</li>
-<li><strong>FFN: </strong> on a merry rizzmas</li>
+<li><strong>L-BFGS: </strong></li>
+<li><strong>FFN: </strong></li>
 </ul>
 </div>
-<div id="evalutaion" class="section level3">
-<h3>Evalutaion</h3>
+<div id="evaluation" class="section level3">
+<h3>Evaluation</h3>
 <p>Models were compared on the 2025 test set using RMSE, MAE, and
-out-of-sample R^2 = 1 - SSE/SST, computed with the test-set mean. An
-intercept-only model predicting the training mean served as a
-baseline.</p>
+out-of-sample <span class="math inline">\(R^2\)</span> = 1 - SSE/SST,
+computed with the test-set mean. An intercept-only model predicting the
+training mean served as a baseline.</p>
 </div>
 <div id="model-diagnostics-ols" class="section level3">
 <h3>Model diagnostics (OLS)</h3>
@@ -423,7 +496,6 @@ model.</p>
 </div>
 <div id="computational-benchmark" class="section level3">
 <h3>Computational benchmark</h3>
-<p>676767676767</p>
 </div>
 </div>
 <div id="results" class="section level2">
