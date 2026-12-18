@@ -1,6 +1,7 @@
 library(dplyr)
 library(tidyr)
 library(ggplot2)
+library(ggh4x)
 
 #results: saved benchmark results from run_benchmarking function
 #Returns cleaned results with mean, median, and standard deviations of runtimes
