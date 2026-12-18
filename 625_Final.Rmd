@@ -177,6 +177,30 @@ The results of this project illustrate a broader trade-off between predictive pe
 Future work should evaluate outcome-aware approaches that respect the bounded K6 scale and performance among individuals with severe distress. Repeated subsampling, uncertainty intervals for test-set metrics, and end-to-end runtime and process-level memory measurements would strengthen the computational comparison.
 
 ### Generative AI Disclosure. 
-OpenAI ChatGPT was used to assist with R code debugging, computational benchmarking methodology, interpretation of statistical results, report organization, and editing. AI-assisted code and content were reviewed by the authors and verified against executed R code, original analytical outputs, and relevant documentation before inclusion in the final submission.
+OpenAI ChatGPT and Anthropic Claude were used to assist with R code debugging, computational benchmarking methodology, interpretation of statistical results, report organization, and editing. AI-assisted code and content were reviewed by the authors and verified against executed R code, original analytical outputs, and relevant documentation before inclusion in the final submission.
+
 ## References
-**Insert complete references for SAMHSA, the NSDUH survey documentation for both periods, Kessler-6, and relevant software citations. Verify all in-text citations against the reference list.**
+
+Kessler, R. C., Andrews, G., Colpe, L. J., Hiripi, E., Mroczek, D. K.,
+Normand, S.-L. T., Walters, E. E., & Zaslavsky, A. M. (2002). Short screening
+scales to monitor population prevalences and trends in non-specific
+psychological distress. *Psychological Medicine, 32*(6), 959–976.
+https://doi.org/10.1017/S0033291702006074
+
+Substance Abuse and Mental Health Services Administration. (2025a). *Key
+substance use and mental health indicators in the United States: Results from
+the 2024 National Survey on Drug Use and Health* (HHS Publication No.
+PEP25-07-007, NSDUH Series H-60). Center for Behavioral Health Statistics and
+Quality.
+
+Substance Abuse and Mental Health Services Administration. (2025b). *National
+Survey on Drug Use and Health: Public-use data (2021–2024)* [Data set and
+codebook]. https://www.samhsa.gov/data/data-we-collect/nsduh-national-survey-drug-use-and-health/datafiles/2021-2024
+
+Substance Abuse and Mental Health Services Administration. (2025c). *2024
+National Survey on Drug Use and Health: Public use file data users' guide*.
+Center for Behavioral Health Statistics and Quality.
+
+Substance Abuse and Mental Health Services Administration. (2026). *National
+Survey on Drug Use and Health: Public-use data (2025)* [Data set and codebook].
+https://www.samhsa.gov/data/data-we-collect/nsduh-national-survey-drug-use-and-health/datafiles
