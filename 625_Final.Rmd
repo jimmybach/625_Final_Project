@@ -6,13 +6,13 @@ output:
   pdf_document:
     latex_engine: xelatex
 fontsize: 10pt
-geometry: margin=0.70in
+geometry: margin=0.60in
 header-includes:
   - \usepackage{graphicx}
   - \usepackage{float}
   - \usepackage{caption}
   - \floatplacement{figure}{H}
-  - \setlength{\parskip}{2pt}
+  - \setlength{\parskip}{1pt}
   - \usepackage{titlesec}
   - \titlespacing*{\section}{0pt}{9pt}{4pt}
   - \titlespacing*{\subsection}{0pt}{7pt}{3pt}
@@ -22,7 +22,9 @@ header-includes:
 ---
 
 ## Abstract
-Using the National Survey on Drug Use and Health (NSDUH), we compared ordinary least squares (OLS), ridge regularized Gaussian regression fit using iteratively reweighted least squares (IRLSM), and a feedforward neural network (FFN). Models were trained on pooled 2021–2024 data (**n = 178,345**) and evaluated on the 2025 survey (**n = 39,945**), using the Kessler-6 (K6) distress score (0–24) as the outcome. Models were evaluated using both the complete set of 23 candidate predictors and a reduced set of predictors identified through backward elimination. Predictive performance and computational efficiency were assessed across seven training sample sizes to investigate the effects of model complexity, predictor dimensionality, and sample size. Predictive performance was assessed using root mean squared error (RMSE), mean absolute error (MAE), and out-of-sample $R^2$. OLS and IRLSM exhibited nearly overlapping predictive performance, reaching $R^2=0.190$ and RMSE = 5.83 with the reduced predictor set and $R^2=0.197$ and RMSE = 5.81 with the full predictor set. At the full training sample size, the FFN achieved slightly higher $R^2$ (0.201) and lower RMSE (approximately 5.79) in the reduced predictor set and $R^2=0.210$ and RMSE = 5.76 with the full predictor set. Training times for the FFN were more than 10 times as slow as OLS across all sample sizes, as well as more than 5 times as slow as IRLSM. Overall, the modest improvement in prediction should be weighed against computational cost and the intended public health application.
+Substance use and psychological distress are closely intertwined public health concerns, highlighting the importance of identifying individuals at elevated risk of poor mental health outcomes. Using the National Survey on Drug Use and Health (NSDUH), we compared ordinary least squares (OLS), ridge regularized Gaussian regression fit using iteratively reweighted least squares (IRLSM), and a feedforward neural network (FFN). Models were trained on pooled 2021–2024 data (**n = 178,345**) and evaluated on the 2025 survey (**n = 39,945**), using the Kessler-6 (K6) distress score (0–24) as the outcome. Models were evaluated using both the complete set of 23 candidate predictors and a reduced set of predictors identified through backward elimination. Predictive performance and computational efficiency were assessed across seven training sample sizes to investigate the effects of model complexity, predictor dimensionality, and sample size. OLS and IRLSM exhibited nearly overlapping predictive performance, reaching $R^2=0.190$ and RMSE = 5.83 with the reduced predictor set and $R^2=0.197$ and RMSE = 5.81 with the full predictor set. At the full training sample size, the FFN achieved slightly higher $R^2$ (0.201) and lower RMSE (approximately 5.79) in the reduced predictor set and $R^2=0.210$ and RMSE = 5.76 with the full predictor set. Training times for the FFN were more than 10 times as slow as OLS across all sample sizes, as well as more than 5 times as slow as IRLSM. Overall, the modest improvement in prediction should be weighed against computational cost and the intended public health application.
+
+**Code availability:** All code for reproducing the results is available at: https://github.com/jimmybach/625_Final_Project.
 
 ## Introduction
 In 2024, the Substance Abuse and Mental Health Services Administration (SAMHSA)
@@ -35,13 +37,8 @@ distress, scored from 0 to 24 (Kessler et al., 2002). Using K6 scores to identif
 who is at elevated risk of distress can inform screening, prevention, and the
 allocation of treatment resources. Because substance use and demographic
 characteristics are routinely collected, they could help flag higher-risk groups
-if they predict distress well.
-
-The National Survey on Drug Use and Health (NSDUH) is well suited to this
-question: it is a large, nationally representative survey that measures
-substance use, SUD, and psychological distress. 
-
-We address three questions:
+if they predict distress well. The National Survey on Drug Use and Health (NSDUH) is well suited to this question: it is a large, nationally representative survey that measures
+substance use, SUD, and psychological distress. In our study, we address three questions:
 
 1. How accurately do substance-use and demographic characteristics predict
    psychological distress?
@@ -69,7 +66,7 @@ Categorical predictors were represented using treatment coding in the OLS design
 Backward elimination was performed on the pooled training data using H2O's `h2o.modelSelection()` with a Gaussian family and IRLSM solver. Beginning with the candidate predictor set, the procedure removes predictors according to their statistical significance, using a p-value threshold of 0.05 and a minimum predictor count of five. Backwards selection returned predictors: age group, race/ethnicity, sex, employment status, past month nicotine dependence, flags for marijuana, hallucinogens, and methamphetamine, substance-use disorder, and BMI.
 
 ### Final Datasets
-Following preprocessing, two analytic datasets were constructed. The full predictor dataset contained all 23 manually selected candidate predictors, while the reduced predictor dataset contained only those predictors retained through backward elimination. Both datasets contained the same training and testing observations (n=178,345 and 39,945), allowing the effects of predictor dimensionality to be evaluated independently of sample size.
+The full predictor dataset contained all 23 manually selected candidate predictors, while the reduced predictor dataset contained only predictors retained through backward elimination. Both datasets contained the same amount of training and testing observations, allowing the effects of predictor dimensionality to be evaluated independent of sample size.
 
 
 ### Models
@@ -113,21 +110,21 @@ The K6 outcome was strongly right-skewed, with a pronounced concentration at zer
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth,height=2.45in,keepaspectratio]{plots/model_diagnostics.png}
+\includegraphics[width=\linewidth,height=2.15in,keepaspectratio]{plots/model_diagnostics.png}
 \caption*{Figure 1. OLS residual diagnostics for the reduced predictor set model and observed distribution of K6 psychological distress scores.}
 \end{figure}
 
-The residual-versus-fitted plot showed parallel diagonal bands. These are an expected consequence of the discrete response: because $e_i=y_i-\hat y_i$, observations with the same observed score lie on a line with slope −1. The lower and upper boundaries correspond to observed scores of zero and 24. Consequently, the bands themselves do not demonstrate nonlinearity. 
+The residual-versus-fitted plot showed parallel diagonal bands. These are an expected consequence of the discrete response: because $e_i=y_i-\hat y_i$, observations with the same observed score lie on a line with slope −1. Consequently, the bands themselves do not demonstrate nonlinearity. 
 
-The normal Q–Q plot exhibits systematic curvature rather than following the reference line. In particular, the lower tail lies above the reference line, while much of the upper tail also lies above it before flattening at the extreme. This indicates nonnormal, asymmetric residuals, consistent with the bounded and right-skewed outcome. However, normality is not required for OLS point prediction or coefficient unbiasedness under the appropriate conditional mean assumptions.
+The normal Q–Q plot exhibits systematic curvature rather than following the reference line. This indicates nonnormal, asymmetric residuals, consistent with the bounded and right-skewed outcome. However, normality is not required for OLS point prediction or coefficient unbiasedness under the appropriate conditional mean assumptions.
 
 ### Predictive performance across sample sizes
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.49\linewidth]{plots/predictive_performance_full.png}
+\includegraphics[width=0.47\linewidth]{plots/predictive_performance_full.png}
 \hfill
-\includegraphics[width=0.49\linewidth]{plots/predictive_performance.png}
+\includegraphics[width=0.47\linewidth]{plots/predictive_performance.png}
 \caption*{Figure 2. Test-set MAE, out-of-sample R-squared, 
 and RMSE across training sample sizes for the full (left) 
 and reduced (right) predictor sets. The horizontal axis 
@@ -149,19 +146,19 @@ OLS and IRLSM exhibited nearly indistinguishable learning curves across all samp
 set at the maximum training sample size (n = 178,345). 
 Bold values indicate the best performance across all configurations.*
 
-At the maximum training sample size, OLS and IRLSM exhibited nearly identical predictive performance within both predictor sets. Retaining the full predictor set improved RMSE and out-of-sample $R^2$ across all three modeling approaches. The FFN trained on the full predictor set achieved the lowest RMSE (5.7632) and highest $R^2$ (0.2095), while the FFN trained on the reduced predictor set achieved the lowest MAE (4.5836). Although predictor reduction generally decreased squared-error predictive performance, the magnitude of this decrease was relatively small, with reductions in $R^2$ of less than one percentage point across all three models. With approximately 19–21% of test-set variation explained, substantial individual-level variation remained unaccounted for. These findings highlight the importance of weighing modest improvements in predictive performance against additional computational costs.
+Retaining the full predictor set improved RMSE and out-of-sample $R^2$ across all three modeling approaches. The FFN trained on the full predictor set achieved the lowest RMSE (5.7632) and highest $R^2$ (0.2095), while the FFN trained on the reduced predictor set achieved the lowest MAE (4.5836). Although predictor reduction generally decreased squared-error predictive performance, the magnitude of this decrease was relatively small, with reductions in $R^2$ of less than one percentage point across all three models. With approximately 19–21% of test-set variation explained, substantial individual-level variation remained unaccounted for. 
 
 ### Computational performance
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.49\linewidth]{plots/computational_scaling_full.png}
+\includegraphics[width=0.47\linewidth]{plots/computational_scaling_full.png}
 \hfill
-\includegraphics[width=0.49\linewidth]{plots/computational_scaling.png}
+\includegraphics[width=0.47\linewidth]{plots/computational_scaling.png}
 \caption*{Figure 3. Mean training time across sample sizes for 
 the full (left) and reduced (right) predictor sets. Error bars 
 represent one standard deviation across five benchmark iterations.}
 \end{figure}
-The FFN trained slower than both the OLS and IRLSM models, running over 10 times as slow compared to OLS and over 5 times as slow compared to IRLSM at each sample size. When training on the full sample, each FFN model trained took nearly three seconds to converge in the reduced predictor set and nearly fifteen seconds in the full predictor set, while the OLS and IRLSM solvers were each trained in less than 0.5 seconds.  
+When training on the full sample, each FFN model took nearly three seconds to converge in the reduced predictor set and nearly fifteen seconds in the full predictor set, while the OLS and IRLSM solvers were each trained in under 0.5 seconds.  
 
 ## Limitations
 **Data and design.** The models were fit without survey weights or accounting for strata or clusters. Therefore, the results describe predictive performance in the analytic sample rather than nationally representative estimates. The cross-sectional survey design precludes causal interpretations, and concurrent substance-use and distress measures do not establish prospective prediction. Self-reported measures may be subject to reporting and recall bias. Complete-case restriction may introduce selection bias, and harmonization across survey years may be imperfect.
@@ -172,14 +169,16 @@ The FFN trained slower than both the OLS and IRLSM models, running over 10 times
 
 ## Conclusions
 
-The results of this project illustrate a broader trade-off between predictive performance and computational efficiency when comparing models of varying complexity. While more complex models can capture nonlinear relationships and interactions that traditional linear models may overlook, these improvements often come at the expense of longer training times and greater computational demands. In applied public health research, where computational resources and time may be limited, simpler statistical models may provide sufficiently accurate predictions while maintaining greater computational efficiency and interpretability. Consequently, model selection should not be based solely on predictive performance but should also account for computational cost, scalability, interpretability, and the practical significance of improvements in predictive accuracy.
-
-Future work should evaluate outcome-aware approaches that respect the bounded K6 scale and performance among individuals with severe distress. Repeated subsampling, uncertainty intervals for test-set metrics, and end-to-end runtime and process-level memory measurements would strengthen the computational comparison.
+The results of this project illustrate a broader trade-off between predictive performance and computational efficiency when comparing models of varying complexity. While more complex models can capture nonlinear relationships and interactions that traditional linear models may overlook, these improvements often come at the expense of longer training times and greater computational demands. In applied public health research, where computational resources and time may be limited, simpler statistical models may provide sufficiently accurate predictions while maintaining greater computational efficiency and interpretability. Consequently, model selection should not be based solely on predictive performance but should also account for computational cost, scalability, interpretability, and the practical significance of improvements in predictive accuracy. Future work should evaluate outcome-aware approaches that respect the bounded K6 scale and performance among individuals with severe distress. Repeated subsampling, uncertainty intervals for test-set metrics, and end-to-end runtime and process-level memory measurements would strengthen the computational comparison.
 
 ### Generative AI Disclosure. 
 OpenAI ChatGPT and Anthropic Claude were used to assist with R code debugging, computational benchmarking methodology, interpretation of statistical results, report organization, and editing. AI-assisted code and content were reviewed by the authors and verified against executed R code, original analytical outputs, and relevant documentation before inclusion in the final submission.
 
-## References
+### Author Contributions:
+-JB: Neural Network and GLM-associated code, methods, and visualizations. Assisted in report writing.
+-PJ:
+
+### References
 
 Kessler, R. C., Andrews, G., Colpe, L. J., Hiripi, E., Mroczek, D. K.,
 Normand, S.-L. T., Walters, E. E., & Zaslavsky, A. M. (2002). Short screening
