@@ -176,7 +176,7 @@ OpenAI ChatGPT and Anthropic Claude were used to assist with R code debugging, c
 
 ### Author Contributions:
 -JB: Neural Network and GLM-associated code, methods, and visualizations. Assisted in report writing.
--PJ:
+-PJ: OLS code, diagnostics, and visualizations; data quality checks. Drafted the Abstract, Introduction, Methods, and Limitations.
 
 ### References
 
