@@ -22,7 +22,7 @@ header-includes:
 ---
 
 ## Abstract
-Using the National Survey on Drug Use and Health (NSDUH), we compared ordinary least squares (OLS), ridge regularized Gaussian regression fit using iteratively reweighted least squares (IRLSM), and a feedforward neural network (FFN). Models were trained on pooled 2021–2024 data (**n = 178,345**) and evaluated on the 2025 survey (**n = 39,945**), using the Kessler-6 (K6) distress score (0–24) as the outcome. Predictors were selected using backward elimination. Predictive performance was assessed using root mean squared error (RMSE), mean absolute error (MAE), and out-of-sample $R^2$. OLS and IRLSM exhibited nearly overlapping predictive performance, reaching $R^2=0.190$ and RMSE = 5.83. At the full training sample size, the FFN achieved slightly higher $R^2$ (0.195) and lower RMSE (approximately 5.82), but higher MAE than the linear models. Training times for the FFN were more than 10 times as slow as OLS across all sample sizes, as well as more than 5 times as slow as IRLSM. Overall, the modest improvement in squared-error prediction should be weighed against computational cost and the intended public health application.
+Using the National Survey on Drug Use and Health (NSDUH), we compared ordinary least squares (OLS), ridge regularized Gaussian regression fit using iteratively reweighted least squares (IRLSM), and a feedforward neural network (FFN). Models were trained on pooled 2021–2024 data (**n = 178,345**) and evaluated on the 2025 survey (**n = 39,945**), using the Kessler-6 (K6) distress score (0–24) as the outcome. Models were evaluated using both the complete set of 23 candidate predictors and a reduced set of predictors identified through backward elimination. Predictive performance and computational efficiency were assessed across seven training sample sizes to investigate the effects of model complexity, predictor dimensionality, and sample size. Predictive performance was assessed using root mean squared error (RMSE), mean absolute error (MAE), and out-of-sample $R^2$. OLS and IRLSM exhibited nearly overlapping predictive performance, reaching $R^2=0.190$ and RMSE = 5.83 with the reduced predictor set and $R^2=0.197$ and RMSE = 5.81 with the full predictor set. At the full training sample size, the FFN achieved slightly higher $R^2$ (0.201) and lower RMSE (approximately 5.79) in the reduced predictor set and $R^2=0.210$ and RMSE = 5.76 with the full predictor set. Training times for the FFN were more than 10 times as slow as OLS across all sample sizes, as well as more than 5 times as slow as IRLSM. Overall, the modest improvement in prediction should be weighed against computational cost and the intended public health application.
 
 ## Introduction
 In 2024, the Substance Abuse and Mental Health Services Administration (SAMHSA)
@@ -41,15 +41,17 @@ The National Survey on Drug Use and Health (NSDUH) is well suited to this
 question: it is a large, nationally representative survey that measures
 substance use, SUD, and psychological distress. 
 
-We address two questions:
+We address three questions:
 
 1. How accurately do substance-use and demographic characteristics predict
    psychological distress?
 2. How do OLS, IRLSM, and an FFN compare in predictive accuracy and training time as sample size increases?
+3. How do OLS, IRLSM, and an FFN compare in predictive accuracy as predictor size decreases?
+
 
 ## Methods
 ### Data Source 
-We used the pooled 2021–2024 NSDUH public-use file as our training set and the 2025 NSDUH public-use file as our test set. Holding out a later survey year tests whether models trained on earlier years generalize to a new sample, rather than to a random split of the same years. The initial training dataset had 232,441 observations and 2,638 variables, and the test dataset had 50,400 observations and 2,584 variables. Of the original variables, 23 were manually selected for consideration, along with the outcome variable. After preprocessing, the training dataset had 178,345 observations and the test dataset had 39,945 observations.
+We used the pooled 2021–2024 NSDUH public-use file as our training set and the 2025 NSDUH public-use file as our test set. Holding out a later survey year tests whether models trained on earlier years generalize to a new sample, rather than to a random split of the same years. The initial training dataset had 232,441 observations and 2,638 variables, and the test dataset had 50,400 observations and 2,584 variables. Of the original variables, 23 were manually selected for consideration, along with the outcome variable. After preprocessing, the training dataset had 178,345 observations and the test dataset had 39,945 observations. 
 
 ### Outcome
 Our outcome was KSSLR6MAX, the Kessler-6 (K6) psychological distress score, which ranges from 0 to 24, with higher scores indicating greater distress. KSSLR6MAX is the higher of the respondent's past-month K6 score and their score for the worst month in the past year. Because the K6 is not administered to respondents aged 12–17, removing observations with a missing outcome restricted the analytic sample to adults.
@@ -61,18 +63,22 @@ Our outcome was KSSLR6MAX, the Kessler-6 (K6) psychological distress score, whic
 - Other: body mass index (BMI)
 
 ### Preprocessing
-Categorical predictors were represented using treatment coding in the OLS design matrix. The supplied preprocessing script converted candidate predictors other than BMI and the outcome to factors and removed rows containing R missing values. The 2025 BMI variable (BMICALC2) was renamed BMI2 to match the training file. OLS and IRLSM did not standardize predictors, whereas standardization was enabled for the FFN.
+Categorical predictors were represented using treatment coding in the OLS design matrix. Candidate predictors other than BMI and the outcome were converted to factors and rows containing R missing values were removed. The 2025 BMI variable (BMICALC2) was renamed BMI2 to match the training file.
 
 ### Variable selection
 Backward elimination was performed on the pooled training data using H2O's `h2o.modelSelection()` with a Gaussian family and IRLSM solver. Beginning with the candidate predictor set, the procedure removes predictors according to their statistical significance, using a p-value threshold of 0.05 and a minimum predictor count of five. Backwards selection returned predictors: age group, race/ethnicity, sex, employment status, past month nicotine dependence, flags for marijuana, hallucinogens, and methamphetamine, substance-use disorder, and BMI.
+
+### Final Datasets
+Following preprocessing, two analytic datasets were constructed. The full predictor dataset contained all 23 manually selected candidate predictors, while the reduced predictor dataset contained only those predictors retained through backward elimination. Both datasets contained the same training and testing observations (n=178,345 and 39,945), allowing the effects of predictor dimensionality to be evaluated independently of sample size.
+
 
 ### Models
 
 **Ordinary least squares (OLS).** The baseline linear model was fit using R's `lm.fit()` with a design matrix constructed by `model.matrix()`. This QR-based procedure minimizes the residual sum of squares. Coefficients returned as missing because of rank deficiency were replaced with zero, and test predictions were calculated by matrix multiplication.
 
-**Regularized linear regression (IRLSM).** A Gaussian generalized linear model was fit using H2O's `h2o.glm()` and IRLSM solver. Elastic-net regularization combines L1 and L2 penalties, with alpha controlling their relative contribution and lambda controlling penalty strength. A Cartesian grid search was configured to evaluate all 25 combinations of alpha (0, 0.25, 0.5, 0.75, 1) and lambda (0.0001, 0.001, 0.01, 0.1, 1). Five-fold cross-validation and RMSE were used to rank the candidate models. Completion of the grid search returned a top candidate model with alpha=0 and lambda=0.0001, indicating that weaker ridge regression led to improvements in RMSE compared to other combinations of lambda and alpha.
+**Regularized linear regression (IRLSM).** A Gaussian generalized linear model was fit using H2O's `h2o.glm()` and IRLSM solver. Elastic-net regularization combines L1 and L2 penalties, with alpha controlling their relative contribution and lambda controlling penalty strength. A Cartesian grid search was configured to evaluate all 25 combinations of alpha (0, 0.25, 0.5, 0.75, 1) and lambda (0.0001, 0.001, 0.01, 0.1, 1). Five-fold cross-validation and RMSE were used to rank the candidate models on both the full and reduced predictor sets.
 
-**Feedforward neural network (FFN).** H2O's `h2o.deeplearning()` was used for Gaussian regression with rectified linear unit (ReLU) hidden-layer activations. Candidate architectures included single hidden layers of 32, 64, or 128 units and a two-layer architecture with 64 and 32 units. L2 penalties of 0, 0.0001, 0.001, and 0.01 and epoch counts of 25, 50, and 100 were considered. A randomized discrete search was configured to evaluate up to 25 configurations from the 48 possible combinations using five-fold cross-validation and RMSE. Standardization and adaptive learning rates were enabled during tuning. A single hidden layer with 32 neurons, an L2 penalty of 0.001, and 100 epochs provided the lowest candidate RMSE among tested hyperparameter combinations.
+**Feedforward neural network (FFN).** H2O's `h2o.deeplearning()` was used for Gaussian regression with rectified linear unit (ReLU) hidden-layer activations. Candidate architectures included single hidden layers of 32, 64, or 128 units and a two-layer architecture with 64 and 32 units. L2 penalties of 0, 0.0001, 0.001, and 0.01 and epoch counts of 25, 50, and 100 were considered. A randomized discrete search was configured to evaluate up to 25 configurations from the 48 possible combinations using five-fold cross-validation and RMSE for both the full and reduced predictor sets. Standardization and adaptive learning rates were enabled during tuning.
 
 ### Evaluation
 Models were evaluated on the 2025 test set using RMSE, MAE, and out-of-sample $R^2$:
@@ -90,64 +96,87 @@ At each sample size, `bench::mark()` was configured to time five iterations per 
 
 ## Results
 
+### Grid Search results
+| Model | Hyperparameter | Full Predictor Set | Reduced Predictor Set |
+|:------|:---------------|:------------------:|:---------------------:|
+| IRLSM | $\alpha$       | 0                  | 0                     |
+| IRLSM | $\lambda$      | 0.0001             | 0.0001                |
+| FFN   | Hidden layers  | (64)               | (64)                  |
+| FFN   | L2 penalty     | 0.01               | 0.0001                |
+| FFN   | Epochs         | 100                | 25                    |
+
+: Optimal hyperparameters identified through five-fold cross-validation for the full and reduced predictor sets.
+
+
 ### Outcome distribution and model diagnostics
 The K6 outcome was strongly right-skewed, with a pronounced concentration at zero and progressively fewer observations at higher scores. This floor effect and the bounded integer scale (0–24) create challenges for Gaussian regression models.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth,height=2.45in,keepaspectratio]{plots/model_diagnostics.png}
-\caption*{Figure 1. OLS residual diagnostics and observed distribution of K6 psychological distress scores.}
+\caption*{Figure 1. OLS residual diagnostics for the reduced predictor set model and observed distribution of K6 psychological distress scores.}
 \end{figure}
 
 The residual-versus-fitted plot showed parallel diagonal bands. These are an expected consequence of the discrete response: because $e_i=y_i-\hat y_i$, observations with the same observed score lie on a line with slope −1. The lower and upper boundaries correspond to observed scores of zero and 24. Consequently, the bands themselves do not demonstrate nonlinearity. 
 
-The normal Q–Q plot exhibits systematic curvature rather than following the reference line. In particular, the lower tail lies above the reference line, while much of the upper tail also lies above it before flattening at the extreme. This indicates nonnormal, asymmetric residuals, consistent with the bounded and right-skewed outcome. Normality is not required for OLS point prediction or coefficient unbiasedness under the appropriate conditional mean assumptions, but these departures limit the suitability of conventional Gaussian prediction intervals and motivate caution with model-based inference.
+The normal Q–Q plot exhibits systematic curvature rather than following the reference line. In particular, the lower tail lies above the reference line, while much of the upper tail also lies above it before flattening at the extreme. This indicates nonnormal, asymmetric residuals, consistent with the bounded and right-skewed outcome. However, normality is not required for OLS point prediction or coefficient unbiasedness under the appropriate conditional mean assumptions.
 
 ### Predictive performance across sample sizes
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth,height=2.35in,keepaspectratio]{plots/predictive_performance.png}
-\caption*{Figure 2. Test-set MAE, out-of-sample R-squared, and RMSE across training sample sizes. The horizontal axis is logarithmic.}
+\includegraphics[width=0.49\linewidth]{plots/predictive_performance_full.png}
+\hfill
+\includegraphics[width=0.49\linewidth]{plots/predictive_performance.png}
+\caption*{Figure 2. Test-set MAE, out-of-sample R-squared, 
+and RMSE across training sample sizes for the full (left) 
+and reduced (right) predictor sets. The horizontal axis 
+is logarithmic.}
 \end{figure}
 
 OLS and IRLSM exhibited nearly indistinguishable learning curves across all sample sizes. Both improved substantially between 1,000 and 5,000 observations, after which performance largely plateaued. The FFN showed greater variation across sample sizes and poorer squared-error performance at the smallest training size. As the training sample increased, its RMSE generally decreased and its $R^2$ increased, with some nonmonotonic changes.
 
-| Model | Full-sample RMSE (approx.) | Full-sample MAE (approx.) | Full-sample $R^2$ (approx.) |
-|:--|--:|--:|--:|
-| OLS | **5.83** | **4.67** | **0.190** |
-| IRLSM | **5.83** | **4.67** | **0.190** |
-| FFN | **5.82** | **4.72** | **0.195** |
+| Model | Predictor Set | RMSE | MAE | $R^2$ |
+|:------|:--------------|-----:|----:|------:|
+| OLS   | Full          | 5.8081 | 4.6352 | 0.1971 |
+| OLS   | Reduced       | 5.8334 | 4.6677 | 0.1901 |
+| IRLSM | Full          | 5.8080 | 4.6352 | 0.1972 |
+| IRLSM | Reduced       | 5.8334 | 4.6678 | 0.1901 |
+| FFN   | Full          | **5.7632** | 4.6138 | **0.2095** |
+| FFN   | Reduced       | 5.7933 | **4.5836** | 0.2012 |
 
-*Table 1. Performance Metric Results for each Model when Training with Full Sample*
+*Table 1. Test-set predictive performance by model and predictor 
+set at the maximum training sample size (n = 178,345). 
+Bold values indicate the best performance across all configurations.*
 
-At the full sample size, the FFN achieved the lowest RMSE and highest $R^2$, but the linear models achieved lower MAE. The FFN also achieved lower MAE at some intermediate sample sizes. Thus, no model uniformly dominated across metrics and sample sizes. With approximately 19–20% of test-set variation explained (as estimated from Figure 2), substantial individual-level variation remained unaccounted for. These results support modest predictive utility but do not establish suitability for individual clinical screening.
+At the maximum training sample size, OLS and IRLSM exhibited nearly identical predictive performance within both predictor sets. Retaining the full predictor set improved RMSE and out-of-sample $R^2$ across all three modeling approaches. The FFN trained on the full predictor set achieved the lowest RMSE (5.7632) and highest $R^2$ (0.2095), while the FFN trained on the reduced predictor set achieved the lowest MAE (4.5836). Although predictor reduction generally decreased squared-error predictive performance, the magnitude of this decrease was relatively small, with reductions in $R^2$ of less than one percentage point across all three models. With approximately 19–21% of test-set variation explained, substantial individual-level variation remained unaccounted for. These findings highlight the importance of weighing modest improvements in predictive performance against additional computational costs.
 
 ### Computational performance
 \begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth,height=2.2in,keepaspectratio]{plots/computational_scaling.png}
-\caption*{Figure 3. Training Speed Across Sample Sizes. Error bars indicate variability in runtime across 5 training iterations.}
+\includegraphics[width=0.49\linewidth]{plots/computational_scaling_full.png}
+\hfill
+\includegraphics[width=0.49\linewidth]{plots/computational_scaling.png}
+\caption*{Figure 3. Mean training time across sample sizes for 
+the full (left) and reduced (right) predictor sets. Error bars 
+represent one standard deviation across five benchmark iterations.}
 \end{figure}
-\begin{figure}[H]
-\centering
-\includegraphics[width=\linewidth,height=2.2in,keepaspectratio]{plots/relative_runtime.png}
-\caption*{Figure 4. Relative Training Speed Compared to OLS. Values above one indicate slower training. The vertical axis is logarithmic.}
-\end{figure}
-The FFN trained slower than both the OLS and IRLSM models, running over 10 times as slow compared to OLS and over 5 times as slow compared to IRLSM at each sample size. When training on the full sample, each FFN model trained took nearly three seconds to converge, while the OLS and IRLSM solvers were each trained in less than 0.5 seconds.  
+The FFN trained slower than both the OLS and IRLSM models, running over 10 times as slow compared to OLS and over 5 times as slow compared to IRLSM at each sample size. When training on the full sample, each FFN model trained took nearly three seconds to converge in the reduced predictor set and nearly fifteen seconds in the full predictor set, while the OLS and IRLSM solvers were each trained in less than 0.5 seconds.  
 
 ## Limitations
 **Data and design.** The models were fit without survey weights or accounting for strata or clusters. Therefore, the results describe predictive performance in the analytic sample rather than nationally representative estimates. The cross-sectional survey design precludes causal interpretations, and concurrent substance-use and distress measures do not establish prospective prediction. Self-reported measures may be subject to reporting and recall bias. Complete-case restriction may introduce selection bias, and harmonization across survey years may be imperfect.
 
 **Modeling and prediction.** Aggregate metrics may obscure poor performance among respondents with high distress. Backward selection favors predictors with linear statistical associations and may exclude variables useful for nonlinear prediction. Because selection occurred before cross-validation, cross-validation results may be optimistic; the later-year test set provides a separate evaluation. A single held-out year and one nested subset sequence limit conclusions about temporal generalization and variability across samples.
 
-**Computational benchmark.** The benchmark compares complete model-fitting implementations, not isolated numerical solvers: IRLSM includes regularization, while OLS does not, and the FFN uses a different architecture and optimization process. Hyperparameters were tuned on the full training set and reused for all sample sizes, which may disadvantage some models at smaller sizes. Timing excludes data transfer, initialization, and tuning, and H2O's Java engine and R have different memory-management behavior.
+**Computational benchmark.** The benchmark compares complete model-fitting implementations, not isolated numerical solvers: IRLSM includes regularization, while OLS does not, and the FFN uses a different architecture and optimization process. Hyperparameters were tuned on the full training set and reused for all sample sizes, which may disadvantage some models at smaller sizes. Timing excludes data transfer, initialization, and tuning, and H2O's Java engine and R have different memory-management behavior. Because of differences in the optimal hyperparameters between the reduced and full predictor set feedforward neural networks (25 epochs for the reduced and 100 for the full), runtime efficiency is not directly comparable across predictor set sizes. 
 
 ## Conclusions
 
 The results of this project illustrate a broader trade-off between predictive performance and computational efficiency when comparing models of varying complexity. While more complex models can capture nonlinear relationships and interactions that traditional linear models may overlook, these improvements often come at the expense of longer training times and greater computational demands. In applied public health research, where computational resources and time may be limited, simpler statistical models may provide sufficiently accurate predictions while maintaining greater computational efficiency and interpretability. Consequently, model selection should not be based solely on predictive performance but should also account for computational cost, scalability, interpretability, and the practical significance of improvements in predictive accuracy.
 
-Future work should evaluate additional predictors, outcome-aware approaches that respect the bounded K6 scale, and performance among individuals with severe distress. Repeated subsampling, uncertainty intervals for test-set metrics, and end-to-end runtime and process-level memory measurements would strengthen the computational comparison.
+Future work should evaluate outcome-aware approaches that respect the bounded K6 scale and performance among individuals with severe distress. Repeated subsampling, uncertainty intervals for test-set metrics, and end-to-end runtime and process-level memory measurements would strengthen the computational comparison.
 
+### Generative AI Disclosure. 
+OpenAI ChatGPT was used to assist with R code debugging, computational benchmarking methodology, interpretation of statistical results, report organization, and editing. AI-assisted code and content were reviewed by the authors and verified against executed R code, original analytical outputs, and relevant documentation before inclusion in the final submission.
 ## References
 **Insert complete references for SAMHSA, the NSDUH survey documentation for both periods, Kessler-6, and relevant software citations. Verify all in-text citations against the reference list.**

@@ -1,8 +1,12 @@
 library(tidyverse)
 library(arrow)
 
-file_path='~/Downloads/NSDUH_2021_2024.Rdata'
+file_path='~/Downloads/NSDUH_2021_2024.Rdata' #replace with your own path to data
 dataset=load(file_path)
+
+#Select demographic, substance use, BMI, and K6 variables
+#Convert categorically encoded variables to factors
+#Remove observations with missing data
 selected_dataset=NSDUH_2021_2024 |>
   select(CATAG6,
          NEWRACE2,
@@ -32,10 +36,15 @@ selected_dataset=NSDUH_2021_2024 |>
   mutate(across(-c(KSSLR6MAX, BMI2), as.factor)) |>
   na.omit()
 
+#Save dataset as a parquet to reduce file size
 write_parquet(selected_dataset, "data/NSDUH_2021_2024_full.parquet")
 
-test_file_path='~/Downloads/NSDUH_2025.Rdata'
+test_file_path='~/Downloads/NSDUH_2025.Rdata' #replace with your own path to data
 test_dataset=load(test_file_path)
+
+#Select demographic, substance use, BMI, and K6 variables
+#Convert categorically encoded variables to factors
+#Remove observations with missing data
 selected_test=NSDUH_2025 |>
   select(CATAG6,
          NEWRACE2,

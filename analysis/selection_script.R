@@ -8,7 +8,6 @@ training_h2o_data = as.h2o(training_data)
 #The predictor with the smallest absolute z-value (or z-score) is dropped after each model is built. 
 #This process repeats until the number of predictors equal to min_predictor_number is reached. 
 #The model build can also be stopped using p_values_threshold.
-
 backward_model <- h2o.modelSelection(
   x = setdiff(colnames(training_data), "KSSLR6MAX"),
   y = "KSSLR6MAX",
@@ -19,10 +18,10 @@ backward_model <- h2o.modelSelection(
   min_predictor_number = 5,
   p_values_threshold = 0.05
 )
-?h2o.modelSelection
 
 results <- as.data.frame(h2o.result(backward_model))
 
+#Retrieve the final model
 final_model <- h2o.getModel(
   as.character(results$model_id[1])
 )
@@ -32,6 +31,8 @@ final_model <- h2o.getModel(
 variables=final_model@model$names
 
 test_data=read_parquet('data/NSDUH_2025_full.parquet')
+
+#Subset full datasets to selected variables
 training_data=training_data |>
   select(all_of(variables))
 test_data=test_data |>
@@ -39,6 +40,8 @@ test_data=test_data |>
 
 write_parquet(training_data, "data/NSDUH_2021_2024.parquet")
 write_parquet(test_data, "data/NSDUH_2025.parquet")
+
+#Save backwards elimination model
 model_path <- h2o.saveModel(
   object = final_model,
   path = "models/",
