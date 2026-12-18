@@ -24,7 +24,7 @@ header-includes:
 ## Abstract
 Substance use and psychological distress are closely intertwined public health concerns, highlighting the importance of identifying individuals at elevated risk of poor mental health outcomes. Using the National Survey on Drug Use and Health (NSDUH), we compared ordinary least squares (OLS), ridge regularized Gaussian regression fit using iteratively reweighted least squares (IRLSM), and a feedforward neural network (FFN). Models were trained on pooled 2021–2024 data (**n = 178,345**) and evaluated on the 2025 survey (**n = 39,945**), using the Kessler-6 (K6) distress score (0–24) as the outcome. Models were evaluated using both the complete set of 23 candidate predictors and a reduced set of predictors identified through backward elimination. Predictive performance and computational efficiency were assessed across seven training sample sizes to investigate the effects of model complexity, predictor dimensionality, and sample size. OLS and IRLSM exhibited nearly overlapping predictive performance, reaching $R^2=0.190$ and RMSE = 5.83 with the reduced predictor set and $R^2=0.197$ and RMSE = 5.81 with the full predictor set. At the full training sample size, the FFN achieved slightly higher $R^2$ (0.201) and lower RMSE (approximately 5.79) in the reduced predictor set and $R^2=0.210$ and RMSE = 5.76 with the full predictor set. Training times for the FFN were more than 10 times as slow as OLS across all sample sizes, as well as more than 5 times as slow as IRLSM. Overall, the modest improvement in prediction should be weighed against computational cost and the intended public health application.
 
-**Code availability:** All code for reproducing the results is available at: https://github.com/jimmybach/625_Final_Project.
+**Code availability:** All code is available at: https://github.com/jimmybach/625_Final_Project.
 
 ## Introduction
 In 2024, the Substance Abuse and Mental Health Services Administration (SAMHSA)
@@ -84,7 +84,7 @@ $$RMSE=\sqrt{\frac{1}{n}\sum_{i=1}^{n}(y_i-\hat y_i)^2},\qquad MAE=\frac{1}{n}\s
 
 $$R^2=1-\frac{\sum_{i=1}^{n}(y_i-\hat y_i)^2}{\sum_{i=1}^{n}(y_i-\bar y_{test})^2}.$$
 
-An intercept-only training-mean baseline was evaluated, producing a testing RMSE of 6.49, an MAE of 5.40, and an R2 of -0.002.
+An intercept-only baseline was evaluated, producing a test RMSE of 6.49, an MAE of 5.40, and an R2 of -0.002.
 
 ### Computational benchmark
 H2O was initialized with all available CPU threads (`nthreads = -1`) and an 8 GB maximum Java heap setting. Models were trained on data subsets 1,000, 5,000, 10,000, 25,000, 50,000, and 100,000 individuals, as well as the full training sample. A single random permutation (seed 42) generated nested subsets so each larger subset contained the smaller subsets and each model used the same row indices.
@@ -106,17 +106,13 @@ At each sample size, `bench::mark()` was configured to time five iterations per 
 
 
 ### Outcome distribution and model diagnostics
-The K6 outcome was strongly right-skewed, with a pronounced concentration at zero and progressively fewer observations at higher scores. This floor effect and the bounded integer scale (0–24) create challenges for Gaussian regression models.
-
 \begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth,height=2.15in,keepaspectratio]{plots/model_diagnostics.png}
+\includegraphics[width=0.47\linewidth,keepaspectratio]{plots/model_diagnostics.png}
 \caption*{Figure 1. OLS residual diagnostics for the reduced predictor set model and observed distribution of K6 psychological distress scores.}
 \end{figure}
 
-The residual-versus-fitted plot showed parallel diagonal bands. These are an expected consequence of the discrete response: because $e_i=y_i-\hat y_i$, observations with the same observed score lie on a line with slope −1. Consequently, the bands themselves do not demonstrate nonlinearity. 
-
-The normal Q–Q plot exhibits systematic curvature rather than following the reference line. This indicates nonnormal, asymmetric residuals, consistent with the bounded and right-skewed outcome. However, normality is not required for OLS point prediction or coefficient unbiasedness under the appropriate conditional mean assumptions.
+The K6 outcome was strongly right-skewed, with a concentration at zero and fewer observations at higher scores. This floor effect and the bounded integer scale (0–24) create challenges for Gaussian regression models. The residual-versus-fitted plot showed parallel diagonal bands. These are an expected consequence of the discrete response: because $e_i=y_i-\hat y_i$, observations with the same observed score lie on a line with slope −1. Consequently, the bands themselves do not demonstrate nonlinearity. The normal Q–Q plot exhibits systematic curvature rather than following the reference line. This indicates nonnormal, asymmetric residuals, consistent with the bounded and right-skewed outcome. However, normality is not required for OLS point prediction or coefficient unbiasedness under conditional mean assumptions.
 
 ### Predictive performance across sample sizes
 
@@ -131,7 +127,7 @@ and reduced (right) predictor sets. The horizontal axis
 is logarithmic.}
 \end{figure}
 
-OLS and IRLSM exhibited nearly indistinguishable learning curves across all sample sizes. Both improved substantially between 1,000 and 5,000 observations, after which performance largely plateaued. The FFN showed greater variation across sample sizes and poorer squared-error performance at the smallest training size. As the training sample increased, its RMSE generally decreased and its $R^2$ increased, with some nonmonotonic changes.
+OLS and IRLSM exhibited nearly indistinguishable learning curves across all sample sizes. Performance largely plateaued in both models after training on 5,000 samples. The FFN showed greater variation across sample sizes and poorer squared-error performance at the smallest training size. As the training sample increased, its RMSE generally decreased and its $R^2$ increased, with some nonmonotonic changes.
 
 | Model | Predictor Set | RMSE | MAE | $R^2$ |
 |:------|:--------------|-----:|----:|------:|
@@ -172,7 +168,7 @@ When training on the full sample, each FFN model took nearly three seconds to co
 The results of this project illustrate a broader trade-off between predictive performance and computational efficiency when comparing models of varying complexity. While more complex models can capture nonlinear relationships and interactions that traditional linear models may overlook, these improvements often come at the expense of longer training times and greater computational demands. In applied public health research, where computational resources and time may be limited, simpler statistical models may provide sufficiently accurate predictions while maintaining greater computational efficiency and interpretability. Consequently, model selection should not be based solely on predictive performance but should also account for computational cost, scalability, interpretability, and the practical significance of improvements in predictive accuracy. Future work should evaluate outcome-aware approaches that respect the bounded K6 scale and performance among individuals with severe distress. Repeated subsampling, uncertainty intervals for test-set metrics, and end-to-end runtime and process-level memory measurements would strengthen the computational comparison.
 
 ### Generative AI Disclosure. 
-OpenAI ChatGPT and Anthropic Claude were used to assist with R code debugging, computational benchmarking methodology, interpretation of statistical results, report organization, and editing. AI-assisted code and content were reviewed by the authors and verified against executed R code, original analytical outputs, and relevant documentation before inclusion in the final submission.
+OpenAI ChatGPT and Anthropic Claude were used to assist with R code debugging, computational benchmarking methodology, interpretation of statistical results, report organization, and editing. AI-assisted code and content were reviewed by the authors and verified against executed R code, original analytical outputs, and relevant documentation.
 
 ### Author Contributions:
 -JB: Neural Network and GLM-associated code, methods, and visualizations. Assisted in report writing.
